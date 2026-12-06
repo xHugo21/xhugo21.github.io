@@ -19,7 +19,7 @@ athenaeum deliberately stays on the smaller side of that line. One user, one con
     controls
     playsinline
     preload="metadata"
-    aria-label="Walkthrough of athenaeum: filtering the library by label, the shelf view, a book with reading speed and time left, its highlights, the to-read list, label management, reading statistics and the calendar"
+    aria-label="Walkthrough of athenaeum: the library with its filters and sorting, a book with its pace, time left and highlights, the vocabulary study card, reading statistics and the calendar"
   ></video>
   <video
     class="writeup-video-mobile"
@@ -31,7 +31,7 @@ athenaeum deliberately stays on the smaller side of that line. One user, one con
     controls
     playsinline
     preload="metadata"
-    aria-label="The library, a book with reading speed and time left, its highlights, the to-read list and the stats page at phone width, in dark mode"
+    aria-label="The library in dark mode at phone width, a book with its cover and share image, the vocabulary study card, the statistics page and the calendar"
   ></video>
 </figure>
 
