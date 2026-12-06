@@ -1,12 +1,12 @@
-athenaeum is a small, self-hosted reading tracker. It does not store books or move them between devices. It keeps the record of reading them: time and pages read, streaks, highlights, notes, the words you looked up and the verdict you write when you close a book.
+athenaeum is a lightweight self-hosted reading tracker with automated synchronization with KOReader.
 
-## A tracker, not a library
+## A personal tracker, not a library or a social network
 
-That distinction matters because most tools in this space solve a larger problem. [KoInsight](https://github.com/Ko-Insight/KoInsight) is the obvious reference point: it is the project whose `koinsight.koplugin` athenaeum's device plugin is forked from, and it already turns KOReader statistics into a clean dashboard. It goes further in some directions too, acting as a KOReader progress-sync server and supporting multiple devices. But it is archived, and its README now points users to BookOrbit. athenaeum keeps the same core idea in a smaller package.
+That distinction matters because most tools in this space solve a larger problem. [KoInsight](https://github.com/Ko-Insight/KoInsight) is the closest product as it already had a KOReader plugin for updating your progress and a dashboard for statistics. However it was recently archived and points to alternatives that go in different directions.
 
-The other alternatives solve different problems. [Goodreads](https://www.goodreads.com) is a hosted social catalogue: it is good at discovery and public shelves, but progress is often entered by hand and the reading history lives in someone else's account. [Calibre's content server](https://calibre-ebook.com) and [Calibre-Web](https://github.com/janeczku/calibre-web) are library servers: they store, organise and deliver book files, which is more than is needed when the e-reader already holds the books. [BookOrbit](https://github.com/bookorbit/bookorbit) is the most complete self-hosted platform, with multi-user accounts, metadata providers, companion apps and integrations.
+[Goodreads](https://www.goodreads.com) is a hosted social catalogue: it is good at discovery and public shelves, but progress is often entered by hand, hosted on third-party servers and visible to everyone. On the other hand, [BookOrbit](https://github.com/bookorbit/bookorbit) and [Calibre-Web](https://github.com/janeczku/calibre-web) are multi-device library servers: they store, organise and deliver book files. BookOrbit does an excellent job in the statistics field but forces you to have the original ebook files hosted and synced through it which leads to an overhead for people that want to keep those two things separated.
 
-athenaeum deliberately stays on the smaller side of that line. One reader, one container, one SQLite file. It is not where the EPUBs live; it is where the reading evidence lives. It is small enough to run on a home server, a NAS or a Raspberry Pi alongside other services, not to become another service to administer.
+athenaeum deliberately stays on the smaller side of that line. One user, one container, one SQLite file. It is not where the EPUBs live; it is where your reading history lives. It is small enough to run on a home server alongside other services and can be accessed from anywhere.
 
 <figure class="writeup-video writeup-video-pair">
   <video
@@ -37,13 +37,17 @@ athenaeum deliberately stays on the smaller side of that line. One reader, one c
 
 ## Syncing from KOReader
 
-The main input is KOReader. The device-side part started as KoInsight's `koinsight.koplugin`, which runs inside KOReader and builds the payload. For a while the plugin ran unmodified, and athenaeum only implemented the server. Then the server began to need things upstream has no reason to build for one personal project: an annotation type on every highlight, an API key in every request, and the words saved in the vocabulary builder. So the repo now ships `athenaeum.koplugin`, a fork of the KoInsight plugin renamed so both can live on the same device without colliding in `package.loaded` or the settings. The credit for the device-side work still starts with KoInsight: the fork carries its license, stays close to upstream, and updates itself from the repo's GitHub releases.
+The main input is KOReader. The synchronization is achieved by using a plugin on the device that allows sending reading statistics over http(s): KoInsight's `koinsight.koplugin`. For a while the plugin ran unmodified, and athenaeum only implemented the server. With the time there was a need to implement additional features so the plugin was forked and we built `athenaeum.koplugin`. Up until today our fork has implemented the following changes:
+- Annotation type: Missing annotation value that KOReader already recorded internally. Allows to easily manage distinction between highlights, notes and bookmarks.
+- Bearer token: A secret used for authenticating the user on http(s) requests.
+- Vocabulary: A new object that shares all marked words by the user from the vocabulary builder.
+- Simplification: All parameters and information not used such as the device endpoint was trimmed.
 
-Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmarks and vocabulary words. The payload is keyed by MD5, so re-syncing updates the existing row instead of creating a duplicate. Sessions are upserted on `(book_id, page, start_time)`, annotations on `(book_id, datetime, page_ref)`, and the daily tables are rebuilt from the sessions after each import. The sync is idempotent: running it twice leaves the same archive. Words are inserted with `OR IGNORE`, so a re-sync never unlearns a word you have studied. An import that reports a book past 95% of its pages also closes it, so a finished book does not sit in reading forever.
+Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmarks and vocabulary words. The payload is keyed by MD5, so re-syncing updates the existing row instead of creating a duplicate. Sessions are upserted on `(book_id, page, start_time)`, annotations on `(book_id, datetime, page_ref)`, and the daily tables are rebuilt from the sessions after each import. The sync is idempotent: running it twice leaves the same archive. Words are inserted with `OR IGNORE`, so a re-sync never unlearns a word you have studied.
 
-When the server sets `ATHENAEUM_PLUGIN_TOKEN`, the sync endpoints only accept requests carrying it as an API key. Without it the endpoints stay open, which is fine on a home LAN and wrong on the open internet; the choice is left where the container runs.
+## Manual syncing
 
-There is also a manual path. A book can be added by hand, with an optional ISBN search across Open Library and Google Books: title, author, page count and cover, filtered by language, with the edition spelled out before you commit. That covers paper books and books read before the e-reader, so the archive is not limited to what KOReader happened to track. The book page also lets you set a rating, write a review and mark the book as read; highlights and notes can be added or edited by hand, exported as Markdown, or turned into a shareable image with the cover and the rating, rendered in the browser so nothing leaves the server.
+A book can be added by hand, with an optional ISBN search across Open Library and Google Books: title, author, page count and cover, filtered by language, with the edition spelled out before you commit. That covers paper books and books read before the e-reader, so the archive is not limited to what KOReader happened to track. The book page also lets you set a rating, write a review and mark the book as read; highlights and notes can be added or edited by hand, exported as Markdown, or turned into a shareable image with the cover and the rating, rendered in the browser so nothing leaves the server.
 
 ## Vocabulary
 
@@ -74,4 +78,4 @@ flowchart LR
   A -.->|"definitions"| D["Wikcionario, RAE\nEnglish dictionary"]
 ```
 
-No social graph, no recommendation engine, no reading challenges and no subscription. Those are product features; this is an archive. The reader already has a device that counts pages and a brain that decides what matters. athenaeum keeps both records in one place.
+No social graph, no recommendation engine, no reading challenges and no subscription. Those are product features; this is an archive.
