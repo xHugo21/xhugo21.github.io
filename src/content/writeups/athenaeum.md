@@ -38,24 +38,24 @@ athenaeum deliberately stays on the smaller side of that line. One user, one con
 ## Syncing from KOReader
 
 The main input is KOReader. The synchronization is achieved by using a plugin on the device that allows sending reading statistics over http(s): KoInsight's `koinsight.koplugin`. For a while the plugin ran unmodified, and athenaeum only implemented the server. With the time there was a need to implement additional features so the plugin was forked and we built `athenaeum.koplugin`. Up until today our fork has implemented the following changes:
-- Annotation type: Missing annotation value that KOReader already recorded internally. Allows to easily manage distinction between highlights, notes and bookmarks.
-- Bearer token: A secret used for authenticating the user on http(s) requests.
-- Vocabulary: A new object that shares all marked words by the user from the vocabulary builder.
-- Simplification: All parameters and information not used such as the device endpoint was trimmed.
+- **Annotation type:** Missing annotation value that KOReader already recorded internally. Allows to easily manage distinction between highlights, notes and bookmarks.
+- **Bearer token:** A secret used for authenticating the user on http(s) requests.
+- **Vocabulary:** A new object that shares all marked words by the user from the vocabulary builder.
+- **Simplification:** All parameters and information not used such as the device endpoint was trimmed.
 
 Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmarks and vocabulary words. The payload is keyed by MD5, so re-syncing updates the existing row instead of creating a duplicate. Sessions are upserted on `(book_id, page, start_time)`, annotations on `(book_id, datetime, page_ref)`, and the daily tables are rebuilt from the sessions after each import. The sync is idempotent: running it twice leaves the same archive. Words are inserted with `OR IGNORE`, so a re-sync never unlearns a word you have studied.
 
 ## Features
 
-- **Library** — a cover grid or a shelf of spines, with search, sorting and filters by status, rating and label; pick several books at once to relabel them or change their status. On a phone the shelf scrolls sideways, one book at a time.
-- **Adding books** — by hand, with an ISBN or title search across Open Library and Google Books, a language filter and the edition spelled out before you commit. Paper books and books read before the e-reader are covered too.
-- **Pace** — reading speed in pages per hour, time left in the current book and a projected finish date.
-- **Annotations** — highlights, notes and bookmarks, imported or written by hand, editable, exportable as Markdown and shareable as an image with the cover and rating, rendered in the browser so nothing leaves the server.
-- **Vocabulary** — the words saved in KOReader's vocabulary builder, each with the sentence around it; definitions in Spanish (Wikcionario, then the RAE) or English, studied as flip cards that flip by click, key or swipe, with learning kept across syncs.
-- **Statistics and calendar** — totals, streaks, time per weekday and time-of-day profile, all time or any single year; per-day reading broken down by book.
-- **To-read list and labels** — a wishlist kept apart from the library, and tags to browse it by.
-- **Command palette** — `⌘K` / `Ctrl+K` from any page to jump to a book, a section or an action, ranked by how often and how recently you pick them.
-- **Own your data** — one SQLite file, downloadable at any time.
+- **Library:** A cover grid or a shelf of spines, with search, sorting and filters by status, rating and label
+- **Adding books:** By hand or from KOReader, possibility to add an ISBN fetched from Open Library or Google Books.
+- **Statistics and calendar:** Totals, streaks, time per weekday and time-of-day profile, all time or any single year; per-day reading broken down by book.
+- **Pace:** Reading speed in pages per hour, time left in the current book and a projected finish date.
+- **Annotations:** — highlights, notes and bookmarks, editable, exportable as Markdown and shareable as an image with the cover and rating.
+- **Vocabulary:** Words saved in KOReader's vocabulary builder, each with the sentence around it; definitions in Spanish or English. Study mode with flip cards.
+- **To-read list:** A wishlist kept apart from the library.
+- **Command palette:** `⌘K` / `Ctrl+K` from any page to jump to a book, a section or an action, ranked by how often and how recently you pick them.
+- **Own your data:** One SQLite file, self-hosted, no third party servers.
 
 ## Architecture
 
