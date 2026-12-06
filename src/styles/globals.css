@@ -139,15 +139,13 @@
   }
 
   .writeup-video-pair {
-    @apply flex items-center justify-center gap-4;
+    @apply flex items-center justify-center gap-6;
   }
 
-  .writeup-video-pair .writeup-video-desktop {
-    @apply min-w-0;
-  }
-
-  .writeup-video-pair .writeup-video-mobile {
-    @apply w-[22%] max-w-44 shrink-0;
+  /* Both clips share a height that fits the width the pair bleeds to. */
+  .writeup-video-pair video {
+    @apply w-auto shrink-0;
+    height: min(26rem, calc((100vw - 3.5rem) / 2.06));
   }
 }
 
@@ -156,8 +154,9 @@
     @apply flex-col;
   }
 
-  .writeup-video-pair .writeup-video-mobile {
-    @apply w-1/2 max-w-56;
+  /* Stacked, both keep the height the desktop clip gets at full width. */
+  .writeup-video-pair video {
+    height: calc((100vw - 4rem) / 1.6);
   }
 }
 
