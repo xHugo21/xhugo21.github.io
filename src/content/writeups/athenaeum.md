@@ -45,19 +45,21 @@ The main input is KOReader. The synchronization is achieved by using a plugin on
 
 Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmarks and vocabulary words. The payload is keyed by MD5, so re-syncing updates the existing row instead of creating a duplicate. Sessions are upserted on `(book_id, page, start_time)`, annotations on `(book_id, datetime, page_ref)`, and the daily tables are rebuilt from the sessions after each import. The sync is idempotent: running it twice leaves the same archive. Words are inserted with `OR IGNORE`, so a re-sync never unlearns a word you have studied.
 
-## Manual syncing
+## Features
 
-A book can be added by hand, with an optional ISBN search across Open Library and Google Books: title, author, page count and cover, filtered by language, with the edition spelled out before you commit. That covers paper books and books read before the e-reader, so the archive is not limited to what KOReader happened to track. The book page also lets you set a rating, write a review and mark the book as read; highlights and notes can be added or edited by hand, exported as Markdown, or turned into a shareable image with the cover and the rating, rendered in the browser so nothing leaves the server.
-
-## Vocabulary
-
-KOReader has a vocabulary builder: hold a word, add it, and it keeps the sentence around it. Those words travel with the same sync, and athenaeum keeps each one with the book it came from. Definitions are fetched from the outside, Spanish first — Wikcionario, then the RAE — and English after, so the deck works for a language the dictionary at home does not cover. A word no source defines stays in the list but out of the deck.
-
-The study view is a flip card. Word first or meaning first, flipped by click, key or swipe, and marked learned to move to the next. A learned word goes back to the deck with one action, and learning survives re-syncs: importing the device again does not undo what you studied.
+- **Library** — a cover grid or a shelf of spines, with search, sorting and filters by status, rating and label; pick several books at once to relabel them or change their status. On a phone the shelf scrolls sideways, one book at a time.
+- **Adding books** — by hand, with an ISBN or title search across Open Library and Google Books, a language filter and the edition spelled out before you commit. Paper books and books read before the e-reader are covered too.
+- **Pace** — reading speed in pages per hour, time left in the current book and a projected finish date.
+- **Annotations** — highlights, notes and bookmarks, imported or written by hand, editable, exportable as Markdown and shareable as an image with the cover and rating, rendered in the browser so nothing leaves the server.
+- **Vocabulary** — the words saved in KOReader's vocabulary builder, each with the sentence around it; definitions in Spanish (Wikcionario, then the RAE) or English, studied as flip cards that flip by click, key or swipe, with learning kept across syncs.
+- **Statistics and calendar** — totals, streaks, time per weekday and time-of-day profile, all time or any single year; per-day reading broken down by book.
+- **To-read list and labels** — a wishlist kept apart from the library, and tags to browse it by.
+- **Command palette** — `⌘K` / `Ctrl+K` from any page to jump to a book, a section or an action, ranked by how often and how recently you pick them.
+- **Own your data** — one SQLite file, downloadable at any time.
 
 ## Architecture
 
-athenaeum is a single FastAPI process serving Jinja2 templates and a SQLite database. There is no separate frontend build, no external database, no queue and no object store. The browser gets server-rendered pages and a little vanilla JavaScript for search, filtering, the shelf view, the flip cards and a `Ctrl+K` command palette that ranks its results by how often and how recently you pick them.
+athenaeum is a single FastAPI process serving Jinja2 templates and a SQLite database. There is no separate frontend build, no external database, no queue and no object store. The browser gets server-rendered pages and a little vanilla JavaScript for search, filtering, the shelf view, the flip cards and the command palette.
 
 Raw events and derived views are separate. Books and sessions are the source of truth; the daily tables are rebuilt from sessions, so a repeated import converges instead of accumulating. SQLite runs in WAL mode with a busy timeout, and the database and cover cache live on one volume. A backup endpoint uses `VACUUM INTO` to produce a consistent copy while the app is running.
 
