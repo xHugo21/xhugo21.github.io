@@ -37,7 +37,7 @@ athenaeum deliberately stays on the smaller side of that line. One user, one con
 
 ## Syncing from KOReader
 
-The main input is KOReader. The synchronization is achieved by using a plugin on the device that allows sending reading statistics over http(s): KoInsight's `koinsight.koplugin`. For a while the plugin ran unmodified, and athenaeum only implemented the server. With the time there was a need to implement additional features so the plugin was forked and we built `athenaeum.koplugin`. Up until today our fork has implemented the following changes:
+The main input is KOReader. The synchronization is achieved by using a plugin on the device that allows sending reading statistics over http(s): KoInsight's `koinsight.koplugin`. For a while the plugin ran unmodified, and athenaeum only implemented the server. With the time there was a need to implement additional features so the plugin was forked and we built `athenaeum.koplugin`, which the server now requires: payloads from older plugin versions are rejected. Up until today our fork has implemented the following changes:
 - **Annotation type:** Missing annotation value that KOReader already recorded internally. Allows to easily manage distinction between highlights, notes and bookmarks.
 - **Bearer token:** A secret used for authenticating the user on http(s) requests.
 - **Vocabulary:** A new object that shares all marked words by the user from the vocabulary builder.
@@ -51,7 +51,7 @@ Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmar
 - **Adding books:** By hand or from KOReader, possibility to add an ISBN fetched from Open Library or Google Books.
 - **Statistics and calendar:** Totals, streaks, time per weekday and time-of-day profile, all time or any single year; per-day reading broken down by book.
 - **Pace:** Reading speed in pages per hour, time left in the current book and a projected finish date.
-- **Annotations:** — highlights, notes and bookmarks, editable, exportable as Markdown and shareable as an image with the cover and rating.
+- **Annotations:** highlights, notes and bookmarks, editable, exportable as Markdown and shareable as an image with the cover and rating.
 - **Vocabulary:** Words saved in KOReader's vocabulary builder, each with the sentence around it; definitions in Spanish or English. Study mode with flip cards.
 - **To-read list:** A wishlist kept apart from the library.
 - **Command palette:** `⌘K` / `Ctrl+K` from any page to jump to a book, a section or an action, ranked by how often and how recently you pick them.
@@ -59,18 +59,20 @@ Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmar
 
 ## Architecture
 
-athenaeum is a single FastAPI process serving Jinja2 templates and a SQLite database. There is no separate frontend build, no external database, no queue and no object store. The browser gets server-rendered pages and a little vanilla JavaScript for search, filtering, the shelf view, the flip cards and the command palette.
+athenaeum is a single Rust binary on axum, rendering Minijinja templates and talking to SQLite through rusqlite. There is no separate frontend build, no external database, no queue and no object store. The browser gets server-rendered pages and a little vanilla JavaScript for search, filtering, the shelf view, the flip cards and the command palette.
+
+That choice is about the machine it runs on. The same app in Python held around 60 MB of resident memory to serve a single reader; the Rust one holds about 9 MB, and it answers without an interpreter or a framework warming up behind every request. On a home server shared with other containers that is the whole point: the archive can stay resident all day and cost next to nothing. Nothing else moved — same templates, same SQLite file, same schema.
 
 Raw events and derived views are separate. Books and sessions are the source of truth; the daily tables are rebuilt from sessions, so a repeated import converges instead of accumulating. SQLite runs in WAL mode with a busy timeout, and the database and cover cache live on one volume. A backup endpoint uses `VACUUM INTO` to produce a consistent copy while the app is running.
 
-The external services are only the ones the archive cannot hold itself: Open Library and Google Books for ISBN metadata and covers, and three dictionary APIs for the definitions. Covers are cached locally; a book without one gets a generated SVG jacket, so the library does not depend on a third party being available to look complete.
+The external services are only the ones the archive cannot hold itself: Open Library and Google Books for ISBN metadata and covers, and three dictionary APIs for the definitions. Covers are fetched on demand and cached locally; a book without one falls back to a jacket drawn from its title and author, so the library does not depend on a third party being available to look complete.
 
 ```mermaid athenaeum architecture
 flowchart LR
   B["Browser\nlibrary, stats, book pages"] -->|HTTP| A
   K["KOReader\n+ athenaeum.koplugin"] -->|Wi-Fi sync| A
   subgraph host["One container, one volume"]
-    A["FastAPI + Jinja2\npassword-gated UI\ntoken-gated sync"]
+    A["axum + Minijinja\npassword-gated UI\ntoken-gated sync"]
     DB[("SQLite\nWAL\nbooks, sessions,\nannotations, words")]
     C["cover cache"]
   end
