@@ -42,6 +42,10 @@ The main input is KOReader. The synchronization is achieved by using a plugin on
 - **Bearer token:** A secret used for authenticating the user on http(s) requests.
 - **Vocabulary:** A new object that shares all marked words by the user from the vocabulary builder.
 - **Simplification:** All parameters and information not used such as the device endpoint was trimmed.
+- **Delta sync:** Only sessions, annotations and words newer than the last successful upload are sent, with an hour of overlap for a device clock that jumps backwards; a sync with nothing new sends nothing.
+- **Batching:** The annotations that did change travel 25 books per request instead of one request per book, and sidecars that did not change are not parsed at all.
+- **Sync on sleep:** The two modes that existed before are now one: Wi-Fi comes up only when KOReader's auto Wi-Fi toggle is on and the radio is off at that moment, and goes back to how it was afterwards. The sync is silent and takes in the books read and closed before sleeping too; with the delta sync it blocks the device for practically the same time as if there was no sync on suspend.
+- **HTTPS:** Support for https servers; until now the plugin could only reach an http one.
 
 Over Wi-Fi, the plugin sends books, reading sessions, highlights, notes, bookmarks and vocabulary words. The payload is keyed by MD5, so re-syncing updates the existing row instead of creating a duplicate. Sessions are upserted on `(book_id, page, start_time)`, annotations on `(book_id, datetime, page_ref)`, and the daily tables are rebuilt from the sessions after each import. The sync is idempotent: running it twice leaves the same archive. Words are inserted with `OR IGNORE`, so a re-sync never unlearns a word you have studied.
 
